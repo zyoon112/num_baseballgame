@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>숫자야구 게임</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap');
+
+        /* ✅ 외부 이미지 링크 차단! CSS로 직접 배경 구현 (무조건 나옴) */
+        body { 
+            font-family: 'Nanum Gothic', sans-serif; 
+            display: flex; 
+            flex-direction: column;
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            /* 푸른 하늘과 초록색 필드의 그라데이션 */
+            background: linear-gradient(180deg, #bbdefb 0%, #bbdefb 40%, #c8e6c9 40%, #c8e6c9 100%);
+        }
+
+        /* 야구장 필드 라인 (은은하게 표현) */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 40%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 800px;
+            background-image: 
+                linear-gradient(45deg, rgba(255, 255, 255, 0.3) 1px, transparent 1px), 
+                linear-gradient(-45deg, rgba(255, 255, 255, 0.3) 1px, transparent 1px);
+            background-size: 100px 100px;
+            border-radius: 50%;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        .container { 
+            background: rgba(255, 255, 255, 0.98); 
+            padding: 5rem 2rem 3rem 2rem; 
+            border-radius: 40px; 
+            box-shadow: 0 30px 80px rgba(0,0,0,0.5); 
+            width: 440px; 
+            text-align: center; 
+            border: 12px solid #1b5e20; 
+            position: relative; 
+            margin-top: 80px; 
+            flex: 1 0 auto;
+        }
+
+        /* 야구공 디자인 유지 */
+        .baseball-illustration {
+            width: 140px;
+            height: 140px;
+            background-color: #fff; 
+            border-radius: 50%;
+            position: absolute;
+            top: -95px; 
+            left: 50%;
+            transform: translateX(-50%);
+            border: 2px solid #eee; 
+            box-shadow: 0 15px 30px rgba(0,0,0,0.3);
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .baseball-illustration::before,
+        .baseball-illustration::after {
+            content: '';
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            border: 3.5px solid #d32f2f;
+        }
+        .baseball-illustration::before { top: 10px; left: -85px; }
+        .baseball-illustration::after { top: 10px; right: -85px; }
+
+        h1 { 
+            color: #1b5e20; 
+            margin: 20px 0 5px 0;
+            font-size: 2.5rem;
+            letter-spacing: -2px;
+            font-weight: 800;
+        }
+
+        .sub-title {
+            color: #333;
+            margin-bottom: 2rem;
+            font-size: 1.15rem;
+            line-height: 1.7;
+            background: #f1f8e9;
+            padding: 20px;
+            border-radius: 20px;
+            border-bottom: 7px solid #2e7d32;
+            font-weight: 700;
+        }
+
+        #stage-display {
+            display: inline-block;
+            background: #e64a19; 
+            color: white;
+            padding: 8px 25px;
+            border-radius: 30px;
+            font-size: 1.05rem;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        input { 
+            width: 85%; 
+            padding: 15px; 
+            font-size: 2.2rem; 
+            border: 4px solid #c8e6c9; 
+            border-radius: 15px; 
+            text-align: center; 
+            letter-spacing: 15px; 
+            font-weight: 800;
+            color: #1b5e20;
+            transition: 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #1b5e20;
+            box-shadow: 0 0 15px rgba(27, 94, 32, 0.2);
+        }
+
+        button { 
+            width: 100%; 
+            padding: 20px; 
+            background: #43a047; 
+            color: white; 
+            border: none; 
+            border-radius: 20px; 
+            cursor: pointer; 
+            font-size: 1.5rem; 
+            font-weight: 800; 
+            margin-top: 25px;
+            box-shadow: 0 8px 0 #1b5e20; 
+            transition: 0.2s;
+        }
+
+        button:active { transform: translateY(4px); box-shadow: 0 3px 0 #1b5e20; }
+
+        #log { 
+            margin-top: 35px; 
+            text-align: left; 
+            width: 100%; 
+            height: 280px; 
+            overflow-y: auto; 
+            background: #111; 
+            color: #fff;
+            border-radius: 25px;
+            padding: 25px;
+            box-sizing: border-box;
+            font-family: 'Consolas', monospace;
+            border: 5px solid #43a047;
+        }
+
+        .log-item { 
+            margin: 15px 0; 
+            border-bottom: 1px solid #222; 
+            padding-bottom: 12px; 
+            display: flex;
+            justify-content: space-between;
+            font-size: 1.3rem;
+            align-items: center;
+        }
+        
+        .strike { color: #81c784; font-weight: bold; }
+        .ball { color: #4fc3f7; font-weight: bold; }
+        .out { color: #ef5350; font-weight: bold; }
+
+        #log::-webkit-scrollbar { width: 12px; }
+        #log::-webkit-scrollbar-thumb { background: #43a047; border-radius: 6px; }
+
+        .footer {
+            flex-shrink: 0;
+            text-align: center;
+            padding: 15px 0;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9rem;
+            width: 100%;
+            font-weight: 700;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="baseball-illustration"></div>
+    <h1>숫자야구</h1>
+    
+    <div id="stage-display">준비 단계: 수비 번호 설정</div>
+    
+    <p id="description" class="sub-title">
+        공격팀이 맞혀야 할 세 자리 숫자를 적어주세요.<br>
+        <span style="display:block; text-align:center; font-size: 0.95rem;">(번호는 모두 다른 숫자로 설정합니다.)</span>
+    </p>
+
+    <input type="text" id="input" placeholder="000" maxlength="3">
+    <button id="action-btn" onclick="handleAction()">목표 설정 완료</button>
+
+    <div id="log" style="display: none;"></div>
+</div>
+
+<div class="footer">
+    created by 지윤쌤
+</div>
+
+<script>
+    let gameState = 'SETUP'; // SETUP, PLAY, END
+    let answer = [];
+    let tryCount = 0;
+    const MAX_TRIES = 9; // 9회 제한
+
+    const inputField = document.getElementById('input');
+    const stageDisplay = document.getElementById('stage-display');
+    const descField = document.getElementById('description');
+    const actionBtn = document.getElementById('action-btn');
+    const logDiv = document.getElementById('log');
+
+    // 엔터키 지원
+    inputField.addEventListener('keypress', (e) => { if (e.key === 'Enter') handleAction(); });
+
+    function handleAction() {
+        if (gameState === 'SETUP') setTargetNumber();
+        else checkGuess();
+    }
+
+    // [Step 1] 정답 설정
+    function setTargetNumber() {
+        const value = inputField.value;
+        if (value.length !== 3 || isNaN(value) || new Set(value).size !== 3) {
+            alert('❌ 서로 다른 세 자리 숫자를 정확히 입력해주세요!');
+            inputField.value = '';
+            inputField.focus();
+            return;
+        }
+        answer = value.split('').map(Number);
+        
+        gameState = 'PLAY';
+        stageDisplay.innerText = '경기 진행 중 (플레이어 공격)';
+        stageDisplay.style.background = '#e64a19'; // 진행 중일 땐 주황색 포인트
+
+        // 설정 완료 후에만 9회 운영 멘트 노출
+        descField.innerHTML = `설정한 숫자를 공격팀이 맞혀야 합니다.<br><span style="color:#d32f2f; font-size:1.3rem; font-weight:800; display:block; text-align:center;">9회까지 운영합니다.</span>`;
+        
+        actionBtn.innerText = '공격팀 숫자 확인';
+        actionBtn.style.background = '#1b5e20'; // 버튼 색상 진한 초록으로
+        
+        inputField.value = '';
+        inputField.placeholder = '추측';
+        logDiv.style.display = 'block'; // 로그 창 보이기
+        inputField.focus();
+    }
+
+    // [Step 2] 게임 진행
+    function checkGuess() {
+        const value = inputField.value;
+        if (value.length !== 3 || isNaN(value) || new Set(value).size !== 3) {
+            alert('❌ 서로 다른 세 자리 숫자를 입력해주세요!');
+            inputField.value = '';
+            inputField.focus();
+            return;
+        }
+
+        tryCount++;
+        const userArray = value.split('').map(Number);
+        let strike = 0;
+        let ball = 0;
+
+        for (let i = 0; i < 3; i++) {
+            if (userArray[i] === answer[i]) strike++;
+            else if (answer.includes(userArray[i])) ball++;
+        }
+
+        let result = '';
+        if (strike === 0 && ball === 0) result = '<span class="out">OUT</span>';
+        else {
+            if (strike > 0) result += `<span class="strike">${strike}s</span> `;
+            if (ball > 0) result += `<span class="ball">${ball}b</span>`;
+        }
+
+        const logItem = document.createElement('div');
+        logItem.className = 'log-item';
+        logItem.innerHTML = `<span>${tryCount}회) ${value}</span> <span>${result}</span>`;
+        logDiv.prepend(logItem); // 최신 로그를 위로
+
+        if (strike === 3) {
+            alert(`⚾ 홈런!!! 공격팀의 승리입니다!!!`);
+            endGame(true);
+        } else if (tryCount >= MAX_TRIES) {
+            alert(`정답은 ${answer.join('')}였습니다. 수비팀의 승리입니다!!!`);
+            endGame(false);
+        }
+
+        inputField.value = '';
+        inputField.focus();
+    }
+
+    function endGame(isAttackWin) {
+        gameState = 'END';
+        if(isAttackWin) {
+            descField.innerHTML = `<b style="color:#2e7d32; font-size:1.6rem;">🎊 홈런! 공격팀의 승리입니다! 🎊</b>`;
+        } else {
+            descField.innerHTML = `<b style="color:#d32f2f; font-size:1.6rem;">🏟️ 수비팀의 승리입니다! 🏟️</b><br>정답은 ${answer.join('')}였습니다.`;
+        }
+        
+        actionBtn.innerText = '새 경기 시작하기';
+        actionBtn.style.background = '#333'; 
+        actionBtn.onclick = () => location.reload(); // 함수 바꿈
+        inputField.disabled = true; 
+    }
+</script>
+
+</body>
+</html>
